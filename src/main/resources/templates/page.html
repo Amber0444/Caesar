@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Шифр Цезаря</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .form-section {
+            margin-bottom: 30px;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        h1, h2 {
+            color: #333;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        textarea, input[type="number"], input[type="text"] {
+            width: 100%;
+            padding: 8px;
+            margin-bottom: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-right: 10px;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        .result {
+            margin-top: 10px;
+            padding: 10px;
+            background-color: #f9f9f9;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        .clear-btn {
+            background-color: #f44336;
+        }
+        .clear-btn:hover {
+            background-color: #d32f2f;
+        }
+        .button-group {
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+<h1>Шифр Цезаря</h1>
+<div class="form-section">
+    <h2>Шифрование</h2>
+    <form action="/encrypt" method="post" onsubmit="return validateEncryptForm()" id="encryptForm">
+        <label for="plainText">Исходный текст:</label>
+        <textarea id="plainText" name="plainText" rows="4" required th:text="${plainText}"></textarea>
+
+        <label for="shift">Сдвиг:</label>
+        <input type="number" id="shift" name="shift" required th:value="${shift}"
+               title="Пожалуйста, введите числовое значение">
+
+        <div class="button-group">
+            <button type="submit">Зашифровать</button>
+            <button type="button" class="clear-btn" onclick="clearForm('encryptForm', 'encryptResult')">Очистить</button>
+        </div>
+
+        <div id="error-message" style="color: red; display: none;">
+            Текст не должен состоять только из чисел!
+        </div>
+    </form>
+
+    <div class="result" id="encryptResult" th:if="${encryptedText}">
+        <strong>Зашифрованный текст:</strong>
+        <p th:text="${encryptedText}"></p>
+    </div>
+</div>
+
+<!-- Форма для дешифрования -->
+<div class="form-section">
+    <h2>Дешифрование</h2>
+    <form action="/decrypt" method="post" onsubmit="return validateDecryptForm()" id="decryptForm">
+        <label for="cryptogram">Зашифрованный текст:</label>
+        <textarea id="cryptogram" name="cryptogram" rows="4" required th:text="${cryptogram}"></textarea>
+
+        <label for="decryptShift">Сдвиг:</label>
+        <input type="number" id="decryptShift" name="shift" required th:value="${decryptShift}">
+
+        <div class="button-group">
+            <button type="submit">Расшифровать</button>
+            <button type="button" class="clear-btn" onclick="clearForm('decryptForm', 'decryptResult')">Очистить</button>
+        </div>
+
+        <div id="error-message1" style="color: red; display: none;">
+            Текст не должен состоять только из чисел!
+        </div>
+    </form>
+
+    <div class="result" id="decryptResult" th:if="${decryptedText}">
+        <strong>Расшифрованный текст:</strong>
+        <p th:text="${decryptedText}"></p>
+    </div>
+</div>
+
+<script>
+    // Сохраняем значения полей при их изменении
+    document.addEventListener('DOMContentLoaded', function() {
+        // Восстанавливаем значения из localStorage
+        ['plainText', 'shift', 'cryptogram', 'decryptShift', 'cryptogram3'].forEach(function(id) {
+            const savedValue = localStorage.getItem(id);
+            if (savedValue && document.getElementById(id)) {
+                if (document.getElementById(id).tagName === 'TEXTAREA') {
+                    document.getElementById(id).value = savedValue;
+                } else {
+                    document.getElementById(id).value = savedValue;
+                }
+            }
+        });
+
+        // Сохраняем значения при изменении
+        document.querySelectorAll('textarea, input').forEach(function(element) {
+            element.addEventListener('input', function() {
+                localStorage.setItem(this.id, this.value);
+            });
+        });
+    });
+
+    function validateEncryptForm() {
+        const plainText = document.getElementById('plainText').value.trim();
+
+        // Проверяем, состоит ли текст только из цифр (и пробелов)
+        if (/^\d+$/.test(plainText.replace(/\s+/g, ''))) {
+            document.getElementById('error-message').style.display = 'block';
+            return false; // отмена отправки формы
+        }
+
+        document.getElementById('error-message').style.display = 'none';
+        return true; // форма может быть отправлена
+    }
+
+    function validateDecryptForm() {
+        const cryptogram = document.getElementById('cryptogram').value.trim();
+
+        // Проверяем, состоит ли текст только из цифр (и пробелов)
+        if (/^\d+$/.test(cryptogram.replace(/\s+/g, ''))) {
+            document.getElementById('error-message1').style.display = 'block';
+            return false; // отмена отправки формы
+        }
+
+        document.getElementById('error-message1').style.display = 'none';
+        return true; // форма может быть отправлена
+    }
+
+    function validateCrackForm() {
+        const cryptogram = document.getElementById('cryptogram3').value.trim();
+
+        // Проверяем, что строка состоит только из русских букв и пробелов
+        if (!/^[а-яА-ЯёЁ\s]+$/.test(cryptogram)) {
+            document.getElementById('error-message2').style.display = 'block';
+            return false; // отмена отправки формы
+        }
+
+        // Дополнительно проверяем, что есть хотя бы одна русская буква
+        if (!/[а-яА-ЯёЁ]/.test(cryptogram)) {
+            document.getElementById('error-message2').style.display = 'block';
+            return false;
+        }
+
+        document.getElementById('error-message2').style.display = 'none';
+        return true; // форма может быть отправлена
+    }
+
+    // Функция для очистки формы и результатов
+    function clearForm(formId, resultId) {
+        const form = document.getElementById(formId);
+        const result = document.getElementById(resultId);
+        const inputs = form.querySelectorAll('textarea, input');
+
+        // Очищаем поля формы
+        inputs.forEach(input => {
+            input.value = '';
+            localStorage.removeItem(input.id); // Удаляем из localStorage
+        });
+
+        // Скрываем сообщения об ошибках
+        const errorMessages = form.querySelectorAll('[id^="error-message"]');
+        errorMessages.forEach(msg => {
+            msg.style.display = 'none';
+        });
+
+        // Удаляем блок с результатами
+        if (result) {
+            result.remove();
+        }
+    }
+</script>
+</body>
+</html>
